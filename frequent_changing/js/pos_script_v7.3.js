@@ -8,6 +8,32 @@
       $('a[href="#"]').attr("href", "javascript:void(0)");
       //geeting hidden files data from views/sale/POS/hidden_input_html.php file.
       let base_url = $("base").attr("data-base");
+
+      // The server answers 401 when this POS has been logged out (e.g. someone logged out in another
+      // tab of this browser) or its register was closed. Orders entered after that only stay on this
+      // device, with no kitchen ticket, print or table, so stop and send the user to fix it.
+      let pos_session_alert_shown = false;
+      $(document).ajaxError(function (event, xhr) {
+          if (xhr.status !== 401 || pos_session_alert_shown) {
+              return;
+          }
+          let info = xhr.responseJSON || {};
+          let go_to = info.redirect || (base_url + "Authentication/index");
+          let message = info.reason === "register_closed"
+              ? "The register for this POS is closed. Open the register to keep taking orders. Orders already entered on this screen are kept and will sync."
+              : "This POS has been logged out (for example, someone logged out in another tab). Log in again to keep taking orders. Orders already entered on this screen are kept and will sync after you log in.";
+          pos_session_alert_shown = true;
+          swal({
+                  title: info.reason === "register_closed" ? "Register closed" : "Logged out",
+                  text: message,
+                  type: "warning",
+                  confirmButtonText: "OK",
+                  closeOnConfirm: true
+              },
+              function () {
+                  window.location.href = go_to;
+              });
+      });
       let outlet_name = $("#outlet_name").val();
       let txt_kot = $("#txt_kot").val();
       let this_order_engage = $("#this_order_engage").val();

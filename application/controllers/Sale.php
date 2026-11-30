@@ -31,6 +31,7 @@ class Sale extends Cl_Controller {
         $this->load->library('form_validation');
         $this->Common_model->setDefaultTimezone();
         if (!$this->session->has_userdata('user_id') && $this->session->has_userdata('is_online_order')!="Yes") {
+            $this->stopAjaxRequest('logged_out', 'Authentication/index');
             redirect('Authentication/index');
         }
 
@@ -50,6 +51,7 @@ class Sale extends Cl_Controller {
                 if($this->uri->segment(2)=='registerDetailCalculationToShowAjax' || $this->uri->segment(2)=='closeRegister'){
                     redirect('Register/openRegister');
                 }else{
+                    $this->stopAjaxRequest('register_closed', 'Register/openRegister');
                     $this->session->set_userdata("clicked_controller", $this->uri->segment(1));
                     $this->session->set_userdata("clicked_method", $this->uri->segment(2));
                     redirect('Register/openRegister');
@@ -60,6 +62,22 @@ class Sale extends Cl_Controller {
 
         $login_session['active_menu_tmp'] = '';
         $this->session->set_userdata($login_session);
+    }
+
+    /**
+     * Background (AJAX) requests from an open POS cannot follow a redirect to the login or
+     * open-register page, so they used to fail silently (no kitchen ticket, print or table).
+     * Answer them with 401 and a reason instead; the POS shows a warning and sends the user there.
+     * @param string logged_out | register_closed
+     * @param string page to go to
+     */
+    private function stopAjaxRequest($reason, $go_to) {
+        if ($this->input->is_ajax_request()) {
+            set_status_header(401);
+            header('Content-Type: application/json');
+            echo json_encode(array('status' => false, 'reason' => $reason, 'redirect' => base_url().$go_to));
+            exit;
+        }
     }
 
      /**
