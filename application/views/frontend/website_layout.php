@@ -51,7 +51,7 @@ if (isset($food_menus) && $food_menus):
     if($single_menus->photo)  {
       $img = base_url()."images/".$single_menus->photo."?v=".@filemtime(FCPATH."images/".$single_menus->photo);
     }else{
-      $img = base_url()."assets/media/no_image.png";
+      $img = base_url()."assets/media/tawhay_no_image.jpg";
     }
 
     if ($total_menus == $i) {

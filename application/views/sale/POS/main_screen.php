@@ -151,7 +151,7 @@ foreach($food_menus as $single_menus){
     if(file_exists($img_size) && $single_menus->photo!=""){
         $image_path = base_url().'images/'.$single_menus->photo;
     }else{
-        $image_path = base_url().'images/image_thumb.png';
+        $image_path = base_url().'images/tawhay_image_thumb.jpg';
     }
 
     $food_menu_tooltip = $this->session->userdata('food_menu_tooltip');

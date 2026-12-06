@@ -15,7 +15,7 @@
     if(isset($large_imgs[$str]) && $large_imgs[$str]){
       $img = base_url()."uploads/website/".$large_imgs[$str]."?v=".@filemtime(FCPATH."uploads/website/".$large_imgs[$str]);
     }else{
-      $img = base_url()."assets/media/no_image.png";
+      $img = base_url()."assets/media/tawhay_no_image.jpg";
     }
 
     $i                 = 0;
@@ -179,7 +179,7 @@
                   if(isset($thumb_imgs[$str]) && $thumb_imgs[$str]){
                     $img = base_url()."uploads/website/".$thumb_imgs[$str]."?v=".@filemtime(FCPATH."uploads/website/".$thumb_imgs[$str]);
                   }else{
-                    $img = base_url()."assets/media/no_image.png";
+                    $img = base_url()."assets/media/tawhay_no_image.jpg";
                   }
 
               ?>

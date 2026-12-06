@@ -52,7 +52,7 @@ $outlet_details = getOutletById($online_selected_outlet);
         ?>
             <a href="#" data-filter=".cat-id-<?php echo $cat->id ?>" class="ct-menu-category-item">
               <div class="menu-category-thumb">
-                <img src="<?php echo base_url(); ?><?php echo $cat->category_image ? "uploads/category/" . $cat->category_image : 'assets/media/default_cat.jpg'; ?>" alt="">
+                <img src="<?php echo base_url(); ?><?php echo $cat->category_image ? "uploads/category/" . $cat->category_image : 'assets/media/tawhay_default_cat.jpg'; ?>" alt="">
               </div>
               <div class="menu-category-desc">
                 <h6><?php echo $cat->category_name ?></h6>
@@ -86,7 +86,7 @@ $outlet_details = getOutletById($online_selected_outlet);
           if(isset($thumb_imgs[$str]) && $thumb_imgs[$str]){
             $img = base_url()."uploads/website/".$thumb_imgs[$str]."?v=".@filemtime(FCPATH."uploads/website/".$thumb_imgs[$str]);
           }else{
-            $img = base_url()."assets/media/no_image.png";
+            $img = base_url()."assets/media/tawhay_no_image.jpg";
           }
         ?>
           <div class="col-xl-3 col-lg-4 col-md-6 mb-3 cat-id-<?php echo $food->category_id ?>">

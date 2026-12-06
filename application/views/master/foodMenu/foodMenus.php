@@ -51,7 +51,7 @@
                         <?php foreach ($foodMenuCategories as $value) { ?>
                         <div class="class_category" data-name="<?php echo $value->category_name?>" data-id="<?php echo $value->id?>">
                             <div class="d-flex justify-content-center align-items-center flex-column">
-                                <img class="cate_img" src="<?= base_url() . ($value->category_image ? "uploads/category/" . $value->category_image : "assets/media/default_cat.jpg") ?>" alt=""> 
+                                <img class="cate_img" src="<?= base_url() . ($value->category_image ? "uploads/category/" . $value->category_image : "assets/media/tawhay_default_cat.jpg") ?>" alt=""> 
                                 <p>
                                     <?php echo $value->category_name?> 
                                 </p>
@@ -82,7 +82,7 @@
                                 if(file_exists($img_size) && $value->photo!=""){
                                     $image_path = base_url().'images/'.$value->photo;
                                 }else{
-                                    $image_path = base_url().'images/image_thumb.png';
+                                    $image_path = base_url().'images/tawhay_image_thumb.jpg';
                                 }
                                 ?>
                                 <div class="menu-item-custom cat_<?php echo $value->category_id?>">

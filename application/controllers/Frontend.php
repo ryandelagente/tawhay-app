@@ -991,7 +991,7 @@ class Frontend extends Cl_Controller {
           if($food_menu_details->photo)  {
             $img = base_url()."images/".$food_menu_details->photo;
           }else{
-            $img = base_url()."assets/media/no_image.png";
+            $img = base_url()."assets/media/tawhay_no_image.jpg";
           }
           
         }

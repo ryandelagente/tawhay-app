@@ -147,7 +147,7 @@
                                                     <img class="img_thumb" id="img_thumb_<?php echo escape_output($item->id)?>" src="<?php echo base_url()?>uploads/website/<?php echo $thumbs[$thumb_str]?>">
                                                     
                                                  <?php else:?>
-                                                    <img class="img_thumb" id="img_thumb_<?php echo escape_output($item->id)?>" src="<?php echo base_url()?>assets/media/no_image.png">
+                                                    <img class="img_thumb" id="img_thumb_<?php echo escape_output($item->id)?>" src="<?php echo base_url()?>assets/media/tawhay_no_image.jpg">
                                                     <?php endif?>
 
                                             <label class="container txt_47" for="checker_<?php echo escape_output($item->id)?>"><?="<b class='food_title'>".getParentNameTemp($item->parent_id).(isset($item->name) && $item->name?''.$item->name.'':'')."</b>"?>
@@ -163,7 +163,7 @@
                                                 
                                                     <td  class="img_thumb_<?php echo escape_output($item->id)?>">
                                                             <?php  if(isset($thumbs[$thumb_str]) && $thumbs[$thumb_str]) :?>
-                                                                <i data-id="<?php echo escape_output($item->id)?>" data-image="<?php echo base_url()?>assets/media/no_image.png" class="color_notice remvoe_thumb_image fa fa-trash"></i>
+                                                                <i data-id="<?php echo escape_output($item->id)?>" data-image="<?php echo base_url()?>assets/media/tawhay_no_image.jpg" class="color_notice remvoe_thumb_image fa fa-trash"></i>
                                                             <?php endif?>
                                                     </td>
                                                 

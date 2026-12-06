@@ -285,7 +285,7 @@ $(function () {
                           $("#img_thumb_value_"+active_id_for_upload).val(data.image_name);
                           $("#img_thumb_file").val('');
                           $("#img_thumb_"+active_id_for_upload).attr('src',base_url_custom+"uploads/website/"+data.image_name);
-                          let button_html = '<i data-id="'+active_id_for_upload+'" data-image="'+base_url_custom+'assets/media/no_image.png" class="color_notice remvoe_thumb_image fa fa-trash"></i>';
+                          let button_html = '<i data-id="'+active_id_for_upload+'" data-image="'+base_url_custom+'assets/media/tawhay_no_image.jpg" class="color_notice remvoe_thumb_image fa fa-trash"></i>';
                           $(".img_thumb_"+active_id_for_upload).html(button_html);
                       }
                   });
