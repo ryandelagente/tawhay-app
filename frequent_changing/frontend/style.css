@@ -2681,9 +2681,16 @@ h6 {
 .ct-mini-menu-item .ct-mini-menu-top .price_sec {
   white-space: nowrap;
 }
-/* Keep the hero text clear of the crab photo on the right */
+/* The hero photo fills the whole banner, so shade it dark brown where the text sits */
 .banner.banner-4 .banner-inner {
-  background-position: right center !important;
+  background-position: center center !important;
+}
+.banner.banner-4 .banner-inner.dark-overlay::before {
+  background: linear-gradient(90deg, rgba(45, 19, 5, 0.88) 0%, rgba(45, 19, 5, 0.75) 45%, rgba(45, 19, 5, 0.35) 100%);
+}
+.banner.banner-4 .banner-inner h1,
+.banner.banner-4 .banner-inner p {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
 }
 @media (min-width: 992px) {
   .banner.banner-4 .banner-inner h1,
@@ -2691,9 +2698,9 @@ h6 {
     max-width: 500px;
   }
 }
-/* Phones/tablets: the crab sits behind the headline, so darken it for legibility */
+/* Phones/tablets: the text spans the width, so darken top to bottom instead */
 @media (max-width: 991px) {
   .banner.banner-4 .banner-inner.dark-overlay::before {
-    background: linear-gradient(180deg, rgba(45, 19, 5, 0.35) 0%, rgba(45, 19, 5, 0.82) 55%, rgba(45, 19, 5, 0.9) 100%);
+    background: linear-gradient(180deg, rgba(45, 19, 5, 0.6) 0%, rgba(45, 19, 5, 0.85) 55%, rgba(45, 19, 5, 0.92) 100%);
   }
 }
