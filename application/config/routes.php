@@ -108,6 +108,7 @@ $route['checkout'] = 'Frontend/checkoutPage';
 $route['about-us'] = 'Frontend/aboutUs';
 $route['photo-credits'] = 'Frontend/photoCredits';
 $route['privacy-policy'] = 'Frontend/privacyPolicy';
+$route['sold-out'] = 'SoldOut/index';
 $route['sitemap.xml'] = 'Frontend/sitemap';
 $route['old-orders'] = 'Frontend/oldOrders';
 $route['order-details/(:any)'] = 'Frontend/orderDetails/$1';

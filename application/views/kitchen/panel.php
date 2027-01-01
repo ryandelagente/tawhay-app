@@ -187,6 +187,9 @@
                         </p>
                     </div>
 
+                    <?php if (checkAccess('372', 'update')): ?>
+                    <a href="<?php echo base_url(); ?>sold-out" target="_blank" class="btn me-2 bg-blue-btn"><?php echo lang('sold_out_board'); ?></a>
+<?php endif; ?>
                     <button id="notification_button" data-bs-toggle="modal" data-bs-target="#notification_list_modal" class="btn me-2 bg-blue-btn">
                         <i class="fa me-2 fa-bell"></i>
                         <?php echo lang('notification'); ?> (<span

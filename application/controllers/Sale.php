@@ -1199,6 +1199,17 @@ class Sale extends Cl_Controller {
             //on previous order
             $sale_no = $order_details->sale_no;
             $sale_d = getKitchenSaleDetailsBySaleNo($sale_no);
+
+            // refuse dishes marked sold out, also for orders synced late from a device
+            $sold_out_outlet = isset($order_details->outlet_id) && $order_details->outlet_id ? $order_details->outlet_id : $this->session->userdata('outlet_id');
+            $sold_out_names = soldOutItemsInOrder($sold_out_outlet, isset($order_details->items) ? $order_details->items : array(), isset($sale_d->id) ? $sale_d->id : 0);
+            if($sold_out_names){
+                $return_data['invoice_status'] = '1';
+                $return_data['invoice_msg'] = lang('sold_out').': '.implode(', ', $sold_out_names).'. '.lang('sold_out_remove_msg');
+                echo json_encode($return_data);
+                return;
+            }
+
             $data = array();
             $data['customer_id'] = trim_checker($order_details->customer_id);
             $data['counter_id'] = trim_checker($order_details->counter_id);
@@ -2138,9 +2149,20 @@ class Sale extends Cl_Controller {
         $select_kitchen_row = getKitchenSaleDetailsBySaleNo($sale_no);
 
         if(isset($check_existing) && $check_existing){
-            $sale_id = $check_existing->id; 
+            $sale_id = $check_existing->id;
         }
-      
+
+        // A sale synced after payment is kept even if it has a dish marked sold out (the food was served
+        // and paid); flag it once, when it is first saved, for the manager instead of losing the sale.
+        if(!$sale_id){
+            $sold_out_names = soldOutItemsInOrder($this->session->userdata('outlet_id'), isset($order_details->items) ? $order_details->items : array(), isset($select_kitchen_row->id) ? $select_kitchen_row->id : 0);
+            if($sold_out_names){
+                $sold_out_txt = 'Order '.$sale_no.' '.lang('sold_out_paid_msg').' '.implode(', ', $sold_out_names);
+                putAuditLog($this->session->userdata('user_id'), $sold_out_txt, 'Sold Out Sale', date('Y-m-d H:i:s'));
+                $this->db->insert('tbl_notifications', array('notification' => $sold_out_txt, 'sale_id' => 0, 'waiter_id' => 0, 'outlet_id' => $this->session->userdata('outlet_id')));
+            }
+        }
+
         $data = array();
         $data['self_order_content'] = $this->input->post('orders');
         $data['customer_id'] = trim_checker($order_details->customer_id);
@@ -4449,7 +4471,9 @@ We hope to see you again!";
         $return_data['get_waiter_orders_for_update_receiver'] = $get_waiter_orders_for_update_receiver;
         $return_data['get_waiter_orders_for_delete_sender'] = $get_waiter_orders_for_delete_sender; 
         $return_data['already_invoiced_orders'] = $already_invoiced_orders;
-        
+        // dishes marked sold out, so open POS screens update without a new request
+        $return_data['sold_out_ids'] = getSoldOutItemIds($this->session->userdata('outlet_id'));
+
         echo json_encode($return_data);
     }
     public function get_all_running_order_for_new_pc(){

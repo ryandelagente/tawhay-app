@@ -54,6 +54,14 @@ class PaymentController extends Cl_Controller
         //on previous order
         $sale_no = $order_details->sale_no;
         $sale_d = getKitchenSaleDetailsBySaleNo($sale_no);
+
+        // refuse dishes marked sold out; the website shows the message instead of a payment error
+        $sold_out_names = soldOutItemsInOrder($order_details->outlet_id, isset($order_details->items) ? $order_details->items : array(), isset($sale_d->id) ? $sale_d->id : 0);
+        if($sold_out_names){
+            echo json_encode(array('status' => false, 'sold_out_msg' => lang('sold_out').': '.implode(', ', $sold_out_names).'. Please remove it from your cart.'));
+            return;
+        }
+
         $data = array();
         $data['customer_id'] = trim($order_details->customer_id);
         $data['counter_id'] = trim($order_details->counter_id);

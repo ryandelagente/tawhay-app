@@ -59,6 +59,8 @@ if(isset($food_menus) && $food_menus):
 
     $language_manifesto = $getCompanyInfo->language_manifesto;
  
+// dishes marked sold out at this outlet get a badge and cannot be added (Phase 1)
+$pos_sold_out = getSoldOutItemIds($this->session->userdata('outlet_id'));
 foreach($food_menus as $single_menus){
     $sale_price_take = $single_menus->sale_price;
     $sale_price_delivery = $single_menus->sale_price;
@@ -160,7 +162,7 @@ foreach($food_menus as $single_menus){
         $item_name_c = "item_name_tippy";
     }
     //construct new single item content
-    $menu_to_show .= '<div class="single_item animate__animated animate__flipInX" data-price="'.$sale_price.'"  data-price_take="'.$sale_price_take.'"  data-price_delivery="'.$sale_price_delivery.'" data-is_variation="'.$is_variation.'"  id="item_'.$single_menus->id.'">';
+    $menu_to_show .= '<div class="single_item animate__animated animate__flipInX'.(in_array((int)$single_menus->id, $pos_sold_out) ? ' sold_out_item' : '').'" data-price="'.$sale_price.'"  data-price_take="'.$sale_price_take.'"  data-price_delivery="'.$sale_price_delivery.'" data-is_variation="'.$is_variation.'"  id="item_'.$single_menus->id.'">';
     $menu_to_show .= '<img src="'.$image_path.'" alt="" width="142">';
         $menu_to_show .= '<p class="item_name '.$item_name_c.'" data-tippy-content="'.$single_menus->name.'">'.$single_menus->name.'</p>';
     $menu_to_show .= '<p class="item_price">'.lang('price').': <span id="price_'.$single_menus->id.'">'.getAmtP($sale_price).'</span></p>';
@@ -1446,6 +1448,11 @@ foreach ($notifications as $single_notification){
                             <a href="<?php echo base_url();?>Authentication/userProfile">
                                 <?php echo lang('my_profile'); ?></a>
                         </li>
+<?php if (checkAccess('372', 'update')): ?>
+                        <li>
+                            <a href="<?php echo base_url();?>sold-out" target="_blank"><?php echo lang('sold_out_board'); ?></a>
+                        </li>
+<?php endif; ?>
                         <li>
                             <a href="<?php echo base_url();?>Authentication/changePassword">
                                 <?php echo lang('change_password'); ?></a>

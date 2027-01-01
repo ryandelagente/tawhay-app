@@ -80,6 +80,7 @@ $outlet_details = getOutletById($online_selected_outlet);
         <!-- Product Start -->
         <?php
           $thumb_imgs = isset($outlet_details->thumb_imgs)?(Array)json_decode($outlet_details->thumb_imgs):'';
+          $online_sold_out = getSoldOutItemIds($this->session->userdata('online_selected_outlet_updated'));
         foreach ($get_food_menu as $food) {
           $img  = '';
           $str = "thumb_".$food->id;
@@ -91,7 +92,7 @@ $outlet_details = getOutletById($online_selected_outlet);
         ?>
           <div class="col-xl-3 col-lg-4 col-md-6 mb-3 cat-id-<?php echo $food->category_id ?>">
             <div class="product">
-              <a class="product-thumb" href="<?php echo base_url() . 'food-details/'; ?><?php echo d($food->id,1) ?>/<?php echo d($food->category_id,1) ?>"> <img src="<?php echo $img ?>" alt="<?php echo $food->name ?>" /> </a>
+              <a class="product-thumb" href="<?php echo base_url() . 'food-details/'; ?><?php echo d($food->id,1) ?>/<?php echo d($food->category_id,1) ?>"> <img src="<?php echo $img ?>" alt="<?php echo $food->name ?>" /><?php if (in_array((int)$food->id, $online_sold_out)): ?><span class="sold_out_badge"><?php echo lang('sold_out'); ?></span><?php endif; ?> </a>
               <div class="product-body">
                 <div class="product-desc">
                   <div class="rating-wrap">

@@ -85,6 +85,17 @@
           $.ajax({ url: base_url + "Sale/log_bill_print", method: "post", data: {sale_no: sale_no, total: total} });
       }
 
+      // mark the menu tiles of dishes sold out at this outlet (list comes with Sale/getWaiterOrders)
+      function apply_sold_out_items(ids) {
+          let sold = {};
+          for (let i = 0; i < ids.length; i++) {
+              sold[ids[i]] = true;
+          }
+          $(".single_item").each(function () {
+              let id = Number(String($(this).attr("id") || "").substr(5));
+              $(this).toggleClass("sold_out_item", !!sold[id]);
+          });
+      }
       let outlet_name = $("#outlet_name").val();
       let txt_kot = $("#txt_kot").val();
       let this_order_engage = $("#this_order_engage").val();
@@ -5327,6 +5338,10 @@
         }
       //when single ite is clicked pop-up modal is appeared
         $(document).on("click", ".single_item", function () {
+            if ($(this).hasClass("sold_out_item")) {
+                toastr['error']($("#sold_out_item_msg").val(), '');
+                return false;
+            }
             //focus search field
               focusSearch();
             //add for vr01 and clear previous cart before new addd
@@ -13922,6 +13937,9 @@
                         }
                     }
                
+                    if (response.sold_out_ids) {
+                        apply_sold_out_items(response.sold_out_ids);
+                    }
                     let already_invoiced_orders = (response.already_invoiced_orders);
                     for (let key1 in already_invoiced_orders) {
                         order = already_invoiced_orders[key1];

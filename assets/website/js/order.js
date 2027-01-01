@@ -18,6 +18,10 @@
 
   $(document).on("click", ".single_order", function (e) {
     e.preventDefault();
+    if ($(this).attr("data-sold_out") == "1") {
+      toastr['error']($(this).attr("data-sold_out_msg") || "Sold out", '');
+      return false;
+    }
     let food_menu_id = $(this).attr("data_single_order_id");
     let exist_check_food_menu_id;
     let exist_check = "No";
@@ -1296,6 +1300,9 @@
             } else if (payment_method == "razorpay") {
               callResorpayPayment(total_amount, order_id);
             }
+          } else if (data.sold_out_msg) {
+            // a dish in the cart was marked sold out: say so and let the guest change the cart
+            toastr['error'](data.sold_out_msg, '');
           } else {
             window.location.replace(base_url + "payment-fail");
           }

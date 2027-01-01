@@ -122,6 +122,13 @@ class Waiter_app extends Cl_Controller {
         $user_id = $this->input->post('user_id');
         $outlet_id = $this->input->post('outlet_id');
 
+        // refuse dishes marked sold out
+        $sold_out_names = soldOutItemsInOrder($outlet_id, isset($order_details->items) ? $order_details->items : array());
+        if($sold_out_names){
+            echo json_encode(array('status' => false, 'message' => lang('sold_out').': '.implode(', ', $sold_out_names).'. '.lang('sold_out_remove_msg')));
+            return;
+        }
+
         $data = array();
         $data['customer_id'] = trim_checker($order_details->customer_id);
         $data['total_items'] = trim_checker($order_details->total_items_in_cart);

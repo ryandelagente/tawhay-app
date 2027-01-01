@@ -2661,3 +2661,24 @@ aside#pos__sidebar .sub__sub__menu__list li a i {
 #order_payment_modal .modal-content > .btn__box,
 #finalize_order_modal .modal-content > .bottom_buttons {
   flex: 0 0 auto; }
+
+/* Sold out dishes (Phase 1): dimmed tile with a label; tapping shows a message instead of adding */
+.single_item.sold_out_item {
+  position: relative;
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+.single_item.sold_out_item::after {
+  content: "SOLD OUT";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #b42318;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}

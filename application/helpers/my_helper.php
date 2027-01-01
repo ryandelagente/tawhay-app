@@ -6012,3 +6012,86 @@ if (!function_exists('notifyOwnerLater')) {
         });
     }
 }
+
+if (!function_exists('getSoldOutItemIds')) {
+    /**
+     * Ids of the dishes marked sold out at an outlet (tbl_menu_availability), read once per request
+     * @param int
+     * @return array
+     */
+    function getSoldOutItemIds($outlet_id) {
+        static $cache = array();
+        $outlet_id = (int)$outlet_id;
+        if (!$outlet_id) {
+            return array();
+        }
+        if (!isset($cache[$outlet_id])) {
+            $CI = &get_instance();
+            $ids = array();
+            // returns false (no rows) until the Phase 1 migration has created the table
+            $query = $CI->db->query("SELECT food_menu_id FROM tbl_menu_availability WHERE outlet_id = ? AND is_sold_out = 1", array($outlet_id));
+            if ($query) {
+                foreach ($query->result() as $row) {
+                    $ids[] = (int)$row->food_menu_id;
+                }
+            }
+            if ($ids) {
+                // a dish with variations is sold out for each of its variations too
+                $children = $CI->db->query("SELECT id FROM tbl_food_menus WHERE parent_id IN (".implode(',', $ids).") AND del_status = 'Live'");
+                if ($children) {
+                    foreach ($children->result() as $row) {
+                        $ids[] = (int)$row->id;
+                    }
+                }
+            }
+            $cache[$outlet_id] = array_values(array_unique($ids));
+        }
+        return $cache[$outlet_id];
+    }
+}
+
+if (!function_exists('soldOutItemsInOrder')) {
+    /**
+     * Names of sold-out dishes that an order adds: new lines, or more of a dish than the kitchen already has.
+     * Dishes that were on the order before they sold out are never refused.
+     * @param int outlet id
+     * @param array order items (food_menu_id, qty, menu_name)
+     * @param int tbl_kitchen_sales id of the order being changed, 0 for a new order
+     * @return array
+     */
+    function soldOutItemsInOrder($outlet_id, $items, $kitchen_sale_id = 0) {
+        $sold_out = getSoldOutItemIds($outlet_id);
+        if (!$sold_out || !is_array($items)) {
+            return array();
+        }
+        $wanted = array();
+        $names = array();
+        foreach ($items as $item) {
+            $id = isset($item->food_menu_id) ? (int)$item->food_menu_id : 0;
+            if ($id && in_array($id, $sold_out)) {
+                $wanted[$id] = (isset($wanted[$id]) ? $wanted[$id] : 0) + (isset($item->qty) ? (float)$item->qty : 1);
+                $names[$id] = isset($item->menu_name) ? $item->menu_name : ('#'.$id);
+            }
+        }
+        if (!$wanted) {
+            return array();
+        }
+        $already = array();
+        if ($kitchen_sale_id) {
+            $CI = &get_instance();
+            $rows = $CI->db->query("SELECT food_menu_id, SUM(qty) AS qty FROM tbl_kitchen_sales_details WHERE sales_id = ? AND del_status = 'Live' AND food_menu_id IN (".implode(',', array_keys($wanted)).") GROUP BY food_menu_id", array((int)$kitchen_sale_id));
+            if ($rows) {
+                foreach ($rows->result() as $row) {
+                    $already[(int)$row->food_menu_id] = (float)$row->qty;
+                }
+            }
+        }
+        $refused = array();
+        foreach ($wanted as $id => $qty) {
+            if ($qty > (isset($already[$id]) ? $already[$id] : 0)) {
+                $refused[] = $names[$id];
+            }
+        }
+        return $refused;
+    }
+}

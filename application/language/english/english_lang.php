@@ -2010,3 +2010,16 @@ $lang['Enable Status']='Enable Status';
 $lang['App Key']='App Key';
 $lang['Auth Key']='Auth Key';
 $lang['Enable WhatsApp Invoice']='Enable WhatsApp Invoice';
+
+// Phase 1: sold out
+$lang['sold_out'] = 'Sold out';
+$lang['sold_out_board'] = 'Sold out board';
+$lang['mark_sold_out'] = 'Mark sold out';
+$lang['mark_available'] = 'Mark available';
+$lang['available'] = 'Available';
+$lang['sold_out_item_msg'] = 'This dish is sold out. Offer the guest a substitute.';
+$lang['sold_out_remove_msg'] = 'Remove it from the order and offer a substitute, then send again.';
+$lang['sold_out_notify_msg'] = 'is SOLD OUT. Offer a substitute now.';
+$lang['sold_out_paid_msg'] = 'was paid with a dish marked sold out:';
+$lang['sold_out_orders_told'] = 'Waiters notified for open orders:';
+$lang['search_dish'] = 'Search dish';
