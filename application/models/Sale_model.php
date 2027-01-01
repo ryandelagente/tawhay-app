@@ -332,6 +332,7 @@ class Sale_model extends CI_Model {
           $this->db->group_end();
           $this->db->where("company_id", $company_id);
           $this->db->where("del_status", 'Live');
+          $this->db->where("active_status", 'Active');
           $this->db->order_by('full_name', 'ASC');
           $query = $this->db->get();
           $data =  $query->result();
@@ -353,6 +354,7 @@ class Sale_model extends CI_Model {
             }
             $this->db->group_end();
             $this->db->where("del_status", 'Live');
+            $this->db->where("active_status", 'Active');
             $this->db->order_by('full_name', 'ASC');
             $result = $this->db->get();
             if($result != false){
