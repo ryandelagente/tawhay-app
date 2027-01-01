@@ -139,6 +139,22 @@ class DailySalesReport extends CI_Controller {
         $cancelled = $this->db->query("SELECT COUNT(*) AS n FROM tbl_audit_logs WHERE date = ? AND event_title = 'Cancelled Sale' AND outlet_id IN ($outlet_list)", array($date))->row();
         $removed = $this->db->query("SELECT COUNT(*) AS n FROM tbl_audit_logs WHERE date = ? AND event_title = 'Remove Item' AND outlet_id IN ($outlet_list)", array($date))->row();
 
+        // Needs attention: money that no daily email would otherwise show, and edits after payment
+        $closed_late = $this->db->query("SELECT s.sale_no, s.sale_date, COALESCE(u.full_name, '') AS cashier, s.total_payable
+            FROM tbl_sales s LEFT JOIN tbl_users u ON u.id = s.user_id
+            WHERE DATE(s.paid_date_time) = ? AND s.sale_date < ? AND s.outlet_id IN ($outlet_list) AND s.order_status = 3 AND s.del_status = 'Live'
+            ORDER BY s.paid_date_time", array($date, $date))->result();
+        $stale_open = $this->db->query("SELECT s.sale_no, s.sale_date, COALESCE(w.full_name, u.full_name, '') AS staff, s.total_payable
+            FROM tbl_sales s LEFT JOIN tbl_users u ON u.id = s.user_id LEFT JOIN tbl_users w ON w.id = s.waiter_id
+            WHERE s.sale_date < ? AND s.outlet_id IN ($outlet_list) AND s.order_status IN (1,2) AND s.del_status = 'Live'
+            ORDER BY s.sale_date", array($date))->result();
+        $removed_after_paid = $this->db->query("SELECT a.date_time, COALESCE(u.full_name, '') AS who, s.sale_no, a.details
+            FROM tbl_audit_logs a JOIN tbl_sales s ON a.details LIKE CONCAT('%Sale No: ', s.sale_no, ',%')
+            LEFT JOIN tbl_users u ON u.id = a.user_id
+            WHERE a.date = ? AND a.event_title = 'Remove Item' AND a.outlet_id IN ($outlet_list)
+              AND s.paid_date_time IS NOT NULL AND a.date_time > s.paid_date_time + INTERVAL 1 MINUTE
+            ORDER BY a.date_time", array($date))->result();
+
         $type_names = array(1 => 'Dine In', 2 => 'Take Away', 3 => 'Delivery');
         $day_label = date('D, j M Y', strtotime($date));
         $name = $company ? html_entity_decode($company->business_name, ENT_QUOTES, 'UTF-8') : 'Restaurant';
@@ -216,6 +232,34 @@ class DailySalesReport extends CI_Controller {
                 .(int)$open->orders.' order'.((int)$open->orders == 1 ? ' is' : 's are').' still open (not paid yet, '.$e($money($open->amount)).') and not included above.</p>';
         }
 
+        $closed_late_rows = array();
+        foreach ($closed_late as $c) {
+            $closed_late_rows[] = array($c->sale_no, date('D j M', strtotime($c->sale_date)), $c->cashier, $money($c->total_payable));
+        }
+        $stale_rows = array();
+        foreach ($stale_open as $s) {
+            $stale_rows[] = array($s->sale_no, date('D j M', strtotime($s->sale_date)), $s->staff, $money($s->total_payable));
+        }
+        $after_paid_rows = array();
+        foreach ($removed_after_paid as $r) {
+            $what = trim(preg_replace('/\s+/', ' ', strip_tags(str_replace('<br>', ' - ', html_entity_decode($r->details, ENT_QUOTES, 'UTF-8')))));
+            $what = preg_replace('/^Item remove from Sale No: [^,]+, /', '', $what);
+            $after_paid_rows[] = array(date('g:i a', strtotime($r->date_time)).' '.$r->who, $r->sale_no, $what);
+        }
+        $attention_count = count($closed_late_rows) + count($stale_rows) + count($after_paid_rows);
+        $attention = '';
+        if ($attention_count) {
+            $attention = '<div style="margin:16px 0 0;padding:4px 14px 12px;border:2px solid #e08a00;border-radius:8px;background:#fffaf2;">'
+                .'<h3 style="margin:12px 0 4px;font-size:17px;color:#b45309;">⚠ Needs attention ('.$attention_count.')</h3>'
+                .($closed_late_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Closed today but opened on an earlier day. Their money counts toward that earlier date, so it is not in any daily email.</p>'
+                    .$table('Closed today, opened earlier', array('Order', 'Opened', 'Closed by', 'Total'), $closed_late_rows) : '')
+                .($stale_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Opened on an earlier day and still not paid.</p>'
+                    .$table('Still open from earlier days', array('Order', 'Opened', 'Staff', 'Total'), $stale_rows) : '')
+                .($after_paid_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Items removed after the bill was already paid. Check that the money matches.</p>'
+                    .$table('Items removed after payment', array('When / who', 'Order', 'Item and reason'), $after_paid_rows) : '')
+                .'</div>';
+        }
+
         $html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#222;max-width:640px;margin:0 auto;">'
             .'<h2 style="margin:0 0 4px;color:#2d1305;">'.$e($name).' daily sales</h2>'
             .'<p style="margin:0 0 16px;color:#666;">'.$e($day_label).' · sent '.$e(date('g:i a')).'</p>'
@@ -224,6 +268,7 @@ class DailySalesReport extends CI_Controller {
             .'<div style="font-size:30px;font-weight:bold;color:#2d1305;">'.$e($money($t->net)).'</div>'
             .'<div style="font-size:13px;color:#555;margin-top:4px;">'.$e($compare).'</div></div>'
             .$warning
+            .$attention
             .$table('Summary', array('', ''), $summary)
             .$table('By payment method', array('Method', 'Orders', 'Amount'), $payment_rows)
             .$table('By order type', array('Type', 'Orders', 'Amount'), $type_rows)
@@ -235,7 +280,8 @@ class DailySalesReport extends CI_Controller {
             .'</div>';
 
         return array(
-            'subject' => $name.' sales '.date('D j M', strtotime($date)).': '.$money($t->net).' ('.$orders.' order'.($orders == 1 ? '' : 's').')',
+            'subject' => $name.' sales '.date('D j M', strtotime($date)).': '.$money($t->net).' ('.$orders.' order'.($orders == 1 ? '' : 's').')'
+                .($attention_count ? ' · ⚠ '.$attention_count.' to check' : ''),
             'html' => $html,
         );
     }
