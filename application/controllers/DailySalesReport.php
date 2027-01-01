@@ -3,7 +3,7 @@
   ###########################################################
   # This is DailySalesReport Controller
   # Emails the day's sales summary to the owner. Command line only:
-  #   php index.php DailySalesReport send [YYYY-MM-DD]
+  #   php index.php DailySalesReport send [YYYY-MM-DD|yesterday]
   #   php index.php DailySalesReport preview [YYYY-MM-DD]   (prints the email, sends nothing)
   # Recipients come from $config['daily_sales_report_to'] in config.php (comma separated).
   ###########################################################
@@ -64,6 +64,10 @@ class DailySalesReport extends CI_Controller {
     private function validDate($date) {
         if ($date && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
             return $date;
+        }
+        // the morning run reports the whole previous day, including bills paid after midnight
+        if ($date == 'yesterday') {
+            return date('Y-m-d', strtotime('-1 day'));
         }
         return date('Y-m-d');
     }

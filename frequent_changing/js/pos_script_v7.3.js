@@ -1667,6 +1667,17 @@
         }
     }
   
+    function device_day_start(d) {
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    }
+    var pos_loaded_device_day = device_day_start(new Date());
+    // Date for a new order: today, or the later date picked for a future order. The hidden field can still
+    // hold an older order's date after viewing, billing or modifying it; that must not stick to new orders.
+    function effective_sale_date() {
+        let today = getCurrentDate();
+        let picked = $("#open_invoice_date_hidden").val();
+        return picked && picked > today ? picked : today;
+    }
     function getCurrentDate() {
   
       let today = new Date();
@@ -1675,6 +1686,13 @@
       let yyyy = today.getFullYear();
       //today = yyyy + "-" + mm + "-" + dd;
         today = $("#default_date").val();
+        // a POS left open overnight must move on to the new day: add the days passed on this device
+        let days_passed = pos_loaded_device_day ? Math.round((device_day_start(new Date()) - pos_loaded_device_day) / 86400000) : 0;
+        if (days_passed > 0 && /^\d{4}-\d{2}-\d{2}$/.test(today)) {
+            let d = new Date(today + "T00:00:00");
+            d.setDate(d.getDate() + days_passed);
+            today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
       return today;
     }
       function getPadTwo (str) {
@@ -8605,7 +8623,7 @@
                       random_code = getRandomCode(15);
   
                   }
-                  let open_invoice_date_hidden = $("#open_invoice_date_hidden").val();
+                  let open_invoice_date_hidden = effective_sale_date();
                   let edit_sale_date = $("#edit_sale_date").val();
                   let edit_date_time = $("#edit_date_time").val();
                   let date_time_tmp = getDateTime()[0];
@@ -9142,7 +9160,7 @@
   
   
                   let order_status = 1;
-                  let open_invoice_date_hidden = $("#open_invoice_date_hidden").val();
+                  let open_invoice_date_hidden = effective_sale_date();
                   let rounding_amount_hidden = $("#rounding_amount_hidden").val();
                   let customer_current_due = $("#walk_in_customer").find(':selected').attr('data-current_due');
                   let token_number = $("#token_number").val();
@@ -9620,7 +9638,7 @@
                 remove_kot_invoice(current_sale_no);
                 reset_finalize_modal();
             }else{
-                let open_invoice_date_hidden = $("#open_invoice_date_hidden").val();
+                let open_invoice_date_hidden = effective_sale_date();
                 let selected_action = '';
                 $(".goto_to_payment").each(function (i, obj) {
                     let is_remove = $(this).attr('data-is_remove');
@@ -10690,7 +10708,7 @@
   
   
           let order_status = 1;
-        let open_invoice_date_hidden = $("#open_invoice_date_hidden").val();
+        let open_invoice_date_hidden = effective_sale_date();
         let order_info = "{";
         order_info += '"customer_id":"' + customer_id + '",';
         order_info += '"delivery_partner_id":"' + delivery_partner_id + '",';
