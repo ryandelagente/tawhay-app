@@ -2924,6 +2924,12 @@ class Authentication extends Cl_Controller {
         $sale_no = escape_output($_POST['sale_no']);
         $reason = escape_output($_POST['reason']);
         $qty = $_POST['qty'];
+        // a manager PIN entered in the last 10 minutes (see Sale::verify_supervisor_pin) approves this removal
+        $approved_by = $this->session->userdata('removal_approved_by');
+        if($approved_by && time() - (int)$this->session->userdata('removal_approved_at') <= 600){
+            $reason .= " (Approved by: ".escape_output($approved_by).")";
+        }
+        $this->session->unset_userdata(array('removal_approved_by', 'removal_approved_at'));
         $event_txt = "<b>Item remove from Sale No: ".$sale_no.", Reason: ".$reason."</b><br>";
         $event_txt .= getFoodMenuNameById($food_menu_id)."(".getFoodMenuNameById($food_menu_id).") - ".$qty."qty";
         putAuditLog($this->session->userdata('user_id'),$event_txt,"Remove Item",date('Y-m-d H:i:s'));

@@ -1761,10 +1761,28 @@ class Sale extends Cl_Controller {
             $user = $this->db->get()->row();
             if($user){
                 $res = array('status'=>true,'name'=>$user->full_name);
-                putAuditLog($this->session->userdata('user_id'),"Supervisor ".$user->full_name." approved order cancel","Cancel Approval",date('Y-m-d H:i:s'));
+                if($this->input->post('purpose')=='remove_item'){
+                    // remembered here so remove_item_checking records the approver itself
+                    $this->session->set_userdata(array('removal_approved_by'=>$user->full_name, 'removal_approved_at'=>time()));
+                    putAuditLog($this->session->userdata('user_id'),"Supervisor ".$user->full_name." approved item removal","Removal Approval",date('Y-m-d H:i:s'));
+                }else{
+                    putAuditLog($this->session->userdata('user_id'),"Supervisor ".$user->full_name." approved order cancel","Cancel Approval",date('Y-m-d H:i:s'));
+                }
             }
         }
         echo json_encode($res);
+    }
+
+    /**
+     * record a printed bill and its total; the daily sales email flags orders later paid for less
+     */
+    public function log_bill_print(){
+        $sale_no = escape_output($this->input->post('sale_no'));
+        $total = (float)$this->input->post('total');
+        if($sale_no){
+            putAuditLog($this->session->userdata('user_id'),"Sale No: ".$sale_no.", Bill total: ".number_format($total, 2, '.', ''),"Bill Printed",date('Y-m-d H:i:s'));
+        }
+        echo json_encode(array('status'=>true));
     }
 
     public function add_cancel_audit_report(){

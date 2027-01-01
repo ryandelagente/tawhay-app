@@ -34,6 +34,57 @@
                   window.location.href = go_to;
               });
       });
+      // Removing or reducing an item on an order already sent to the kitchen needs a Manager/Admin PIN
+      // (managers and admins approve themselves). The server records who approved with the removal.
+      function swal_reason_after_approval(reason_options, reason_callback) {
+          let role_now = $("base[data-role]").attr("data-role");
+          let designation_now = $("base[data-designation]").attr("data-designation");
+          if (role_now == "Admin" || ["Admin", "Super Admin", "Manager"].indexOf(designation_now) > -1) {
+              swal(reason_options, reason_callback);
+              return;
+          }
+          swal({
+                  title: "Supervisor approval required",
+                  text: "Enter a manager PIN to remove an item that was already sent to the kitchen",
+                  type: "input",
+                  inputType: "password",
+                  showCancelButton: true,
+                  closeOnConfirm: false,
+                  animation: "slide-from-top",
+                  inputPlaceholder: "Manager PIN" },
+              function (pin) {
+                  if (pin === false) return false;
+                  if (pin === "") {
+                      swal.showInputError("Please enter PIN!");
+                      return false;
+                  }
+                  $.ajax({
+                      url: base_url + "Sale/verify_supervisor_pin",
+                      method: "post",
+                      dataType: "json",
+                      data: {pin: pin, purpose: "remove_item"},
+                      success: function (res) {
+                          if (res && res.status) {
+                              $(".sa-button-container").find(".cancel").click();
+                              setTimeout(function () { swal(reason_options, reason_callback); }, 300);
+                          } else {
+                              swal.showInputError("Invalid manager PIN!");
+                          }
+                      },
+                      error: function () {
+                          swal.showInputError("Unable to verify PIN. Check connection.");
+                      },
+                  });
+              });
+      }
+
+      // Record every printed bill with its total, so the daily email can flag bills paid for less
+      function log_bill_print(sale_no, order_json) {
+          let total = "";
+          try { total = JSON.parse(order_json).total_payable; } catch (e) {}
+          $.ajax({ url: base_url + "Sale/log_bill_print", method: "post", data: {sale_no: sale_no, total: total} });
+      }
+
       let outlet_name = $("#outlet_name").val();
       let txt_kot = $("#txt_kot").val();
       let this_order_engage = $("#this_order_engage").val();
@@ -4324,6 +4375,7 @@
                   let res = getSelectedOrderDetails(sale_no).then(function(data){
                       // var response = jQuery.parseJSON(data);
                       if(data !== null) {
+                          log_bill_print(sale_no, data);
                           if(checkInternetConnection()){
                               let print_type_bill = $(".print_type_bill").val();
                               if (print_type_bill == "web_browser_popup") {
@@ -7973,7 +8025,7 @@
               //add log for removing the item.
               let is_edit_click = Number($("#is_edit_click").val());  
               if(is_edit_click==2){
-                    swal({
+                    swal_reason_after_approval({
                         title: warning + "!",
                         text: write_your_reason_remove,
                         type: "input",
@@ -8064,7 +8116,7 @@
                 if(is_edit_click==2){
                     let sale_no = $(this).parent().parent().parent().parent().find(".modification").attr("data-sale-no");
                     //add log for removing the item.
-                    swal({
+                    swal_reason_after_approval({
                         title: warning + "!",
                         text: write_your_reason_remove,
                         type: "input",
@@ -14906,7 +14958,7 @@
                    let is_edit_click = Number($("#is_edit_click").val());  
               if(is_edit_click==2){
                         //add log for removing the item.
-                        swal({
+                        swal_reason_after_approval({
                             title: warning + "!",
                             text: write_your_reason_remove,
                             type: "input",

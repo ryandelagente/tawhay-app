@@ -154,6 +154,18 @@ class DailySalesReport extends CI_Controller {
             WHERE a.date = ? AND a.event_title = 'Remove Item' AND a.outlet_id IN ($outlet_list)
               AND s.paid_date_time IS NOT NULL AND a.date_time > s.paid_date_time + INTERVAL 1 MINUTE
             ORDER BY a.date_time", array($date))->result();
+        // bills closed today for less than the last bill printed for them (see Sale::log_bill_print)
+        $paid_less = $this->db->query("SELECT * FROM (
+                SELECT s.sale_no, s.total_payable, COALESCE(u.full_name, '') AS cashier,
+                    (SELECT CAST(SUBSTRING_INDEX(a.details, 'Bill total: ', -1) AS DECIMAL(12,2)) FROM tbl_audit_logs a
+                     WHERE a.event_title = 'Bill Printed' AND a.details LIKE CONCAT('Sale No: ', s.sale_no, ', Bill total: %')
+                     ORDER BY a.id DESC LIMIT 1) AS bill_total
+                FROM tbl_sales s LEFT JOIN tbl_users u ON u.id = s.user_id
+                WHERE DATE(s.paid_date_time) = ? AND s.outlet_id IN ($outlet_list) AND s.order_status = 3 AND s.del_status = 'Live'
+            ) x WHERE bill_total IS NOT NULL AND total_payable < bill_total - 0.5", array($date))->result();
+        $deleted_sales = $this->db->query("SELECT a.date_time, COALESCE(u.full_name, '') AS who, a.details FROM tbl_audit_logs a
+            LEFT JOIN tbl_users u ON u.id = a.user_id
+            WHERE a.date = ? AND a.event_title = 'Deleted Sale' AND a.outlet_id IN ($outlet_list) ORDER BY a.date_time", array($date))->result();
 
         $type_names = array(1 => 'Dine In', 2 => 'Take Away', 3 => 'Delivery');
         $day_label = date('D, j M Y', strtotime($date));
@@ -255,11 +267,26 @@ class DailySalesReport extends CI_Controller {
             $what = preg_replace('/^Item remove from Sale No: [^,]+, /', '', $what);
             $after_paid_rows[] = array(date('g:i a', strtotime($r->date_time)).' '.$r->who, $r->sale_no, $what);
         }
-        $attention_count = count($closed_late_rows) + count($misdated_rows) + count($stale_rows) + count($after_paid_rows);
+        $paid_less_rows = array();
+        foreach ($paid_less as $p) {
+            $paid_less_rows[] = array($p->sale_no, $p->cashier, $money($p->bill_total), $money($p->total_payable), '-'.$money($p->bill_total - $p->total_payable));
+        }
+        $deleted_rows = array();
+        foreach ($deleted_sales as $d) {
+            $text = html_entity_decode(strip_tags($d->details), ENT_QUOTES, 'UTF-8');
+            $no = preg_match('/Sale No: ([^,]+)/', $text, $m) ? $m[1] : '';
+            $amount = preg_match('/Total Payable: ([0-9.]+)/', $text, $m) ? $money($m[1]) : '';
+            $deleted_rows[] = array(date('g:i a', strtotime($d->date_time)).' '.$d->who, $no, $amount);
+        }
+        $attention_count = count($closed_late_rows) + count($misdated_rows) + count($stale_rows) + count($after_paid_rows) + count($paid_less_rows) + count($deleted_rows);
         $attention = '';
         if ($attention_count) {
             $attention = '<div style="margin:16px 0 0;padding:4px 14px 12px;border:2px solid #e08a00;border-radius:8px;background:#fffaf2;">'
                 .'<h3 style="margin:12px 0 4px;font-size:17px;color:#b45309;">⚠ Needs attention ('.$attention_count.')</h3>'
+                .($paid_less_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Closed for less than the bill that was printed for the customer. Check why the amount went down after the bill was shown.</p>'
+                    .$table('Paid less than the printed bill', array('Order', 'Cashier', 'Bill printed', 'Paid', 'Difference'), $paid_less_rows) : '')
+                .($deleted_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Whole sales deleted today. They no longer appear in any report.</p>'
+                    .$table('Sales deleted today', array('When / who', 'Order', 'Amount'), $deleted_rows) : '')
                 .($closed_late_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Closed today but opened on an earlier day. Their money counts toward that earlier date, so it is not in any daily email.</p>'
                     .$table('Closed today, opened earlier', array('Order', 'Opened', 'Closed by', 'Total'), $closed_late_rows) : '')
                 .($misdated_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Created on a later day than the date saved on them, so their sales count toward the wrong day. This happens when the POS page is left open for days: refresh or log in to the POS again each day.</p>'
