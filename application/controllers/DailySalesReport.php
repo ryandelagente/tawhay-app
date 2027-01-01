@@ -232,9 +232,18 @@ class DailySalesReport extends CI_Controller {
                 .(int)$open->orders.' order'.((int)$open->orders == 1 ? ' is' : 's are').' still open (not paid yet, '.$e($money($open->amount)).') and not included above.</p>';
         }
 
+        // the order number holds the real creation date (e.g. jZN261231-008 = 31 Dec 2026); an order created
+        // today but dated earlier was stamped by a POS page left open since that earlier day
         $closed_late_rows = array();
+        $misdated_rows = array();
         foreach ($closed_late as $c) {
-            $closed_late_rows[] = array($c->sale_no, date('D j M', strtotime($c->sale_date)), $c->cashier, $money($c->total_payable));
+            $created = preg_match('/^[A-Za-z]{3}(\d{6})-/', $c->sale_no, $m) ? DateTime::createFromFormat('ymd', $m[1]) : false;
+            $created = $created ? $created->format('Y-m-d') : '';
+            if ($created && $created > $c->sale_date) {
+                $misdated_rows[] = array($c->sale_no, date('D j M', strtotime($created)), date('D j M', strtotime($c->sale_date)), $c->cashier, $money($c->total_payable));
+            } else {
+                $closed_late_rows[] = array($c->sale_no, date('D j M', strtotime($c->sale_date)), $c->cashier, $money($c->total_payable));
+            }
         }
         $stale_rows = array();
         foreach ($stale_open as $s) {
@@ -246,13 +255,15 @@ class DailySalesReport extends CI_Controller {
             $what = preg_replace('/^Item remove from Sale No: [^,]+, /', '', $what);
             $after_paid_rows[] = array(date('g:i a', strtotime($r->date_time)).' '.$r->who, $r->sale_no, $what);
         }
-        $attention_count = count($closed_late_rows) + count($stale_rows) + count($after_paid_rows);
+        $attention_count = count($closed_late_rows) + count($misdated_rows) + count($stale_rows) + count($after_paid_rows);
         $attention = '';
         if ($attention_count) {
             $attention = '<div style="margin:16px 0 0;padding:4px 14px 12px;border:2px solid #e08a00;border-radius:8px;background:#fffaf2;">'
                 .'<h3 style="margin:12px 0 4px;font-size:17px;color:#b45309;">⚠ Needs attention ('.$attention_count.')</h3>'
                 .($closed_late_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Closed today but opened on an earlier day. Their money counts toward that earlier date, so it is not in any daily email.</p>'
                     .$table('Closed today, opened earlier', array('Order', 'Opened', 'Closed by', 'Total'), $closed_late_rows) : '')
+                .($misdated_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Created on a later day than the date saved on them, so their sales count toward the wrong day. This happens when the POS page is left open for days: refresh or log in to the POS again each day.</p>'
+                    .$table('Saved with the wrong date', array('Order', 'Created', 'Dated', 'Cashier', 'Total'), $misdated_rows) : '')
                 .($stale_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Opened on an earlier day and still not paid.</p>'
                     .$table('Still open from earlier days', array('Order', 'Opened', 'Staff', 'Total'), $stale_rows) : '')
                 .($after_paid_rows ? '<p style="margin:12px 0 0;font-size:13px;color:#555;">Items removed after the bill was already paid. Check that the money matches.</p>'
