@@ -1696,14 +1696,9 @@ class Common_model extends CI_Model {
                     $inline_arr = array();
                     $inline_arr['sale_no'] =  $value;
                     $arr[] = $inline_arr;
-
-                    $selected = getKitchenSaleDetailsBySaleNo($value);
-                    $pre_or_post_payment = $this->session->userdata('pre_or_post_payment');
-                    if($pre_or_post_payment!=2){
-                        $this->db->delete("tbl_sales_details", array("sales_id" => $selected->id));
-                        $this->db->delete("tbl_sales_details_modifiers", array("sales_id" => $selected->id));
-                        $this->db->delete("tbl_sales", array("id" => $selected->id));
-                    } 
+                    // This used to delete from tbl_sales by the kitchen order's id, which is a different
+                    // numbering, so it silently removed unrelated sales. The POS only needs this list to
+                    // drop its own local copy, so nothing is deleted here.
                 } 
             }
         }

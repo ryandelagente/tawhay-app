@@ -1734,6 +1734,10 @@ class Authentication extends Cl_Controller {
      */
     public function put_customer_panel_data() {
         $order_details = json_decode(json_decode($this->input->post('order')));
+        if(!is_object($order_details) || !isset($order_details->items) || !is_array($order_details->items)){
+            echo json_encode('');
+            return;
+        }
         $data_main = array();
         $data_item_con = array();
         if(count($order_details->items)>0){

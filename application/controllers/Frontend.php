@@ -964,6 +964,9 @@ class Frontend extends Cl_Controller {
     public function menuItemDetails($food_id="", $category_id=""){
         $data = array();
         $data['food_details'] = getFoodMenuDetails(d($food_id,2));
+        if(!is_object($data['food_details']) || $data['food_details']->del_status != 'Live'){
+            show_404();
+        }
         $data['food_by_cat'] = getFoodMenuByCategoryId(d($category_id,2));
         $data['header_content'] = $this->load->view('frontend/header_section_menu2', $data, TRUE);
         $data['main_content'] = $this->load->view('frontend/menu-item', $data, TRUE);
