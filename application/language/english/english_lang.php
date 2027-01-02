@@ -2022,4 +2022,7 @@ $lang['sold_out_remove_msg'] = 'Remove it from the order and offer a substitute,
 $lang['sold_out_notify_msg'] = 'is SOLD OUT. Offer a substitute now.';
 $lang['sold_out_paid_msg'] = 'was paid with a dish marked sold out:';
 $lang['sold_out_orders_told'] = 'Waiters notified for open orders:';
+$lang['shift_ended_title'] = 'Shift ended: close the register';
+$lang['shift_ended_msg'] = 'This register was opened {opened}. Its shift ended at {end}. Close the register now; the next cashier then opens a new one with their starting cash.';
+$lang['shift_ending_msg'] = 'Shift ends at {end}. Close the register by {close_by}.';
 $lang['search_dish'] = 'Search dish';

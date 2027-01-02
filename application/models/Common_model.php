@@ -33,6 +33,31 @@ class Common_model extends CI_Model {
      * @param int
      */
 
+    /**
+     * The open register the POS works on: the counter's latest, else the user's latest.
+     * Same lookup order as isOpenRegister().
+     */
+    public function getCurrentOpenRegister($user_id, $outlet_id){
+        $counter_id = $this->session->userdata('counter_id');
+        $this->db->select('id, opening_balance_date_time, user_id');
+        $this->db->from('tbl_register');
+        $this->db->where("counter_id", $counter_id);
+        $this->db->where("outlet_id", $outlet_id);
+        $this->db->where("register_status", 1);
+        $this->db->order_by('id', 'DESC');
+        $row = $this->db->get()->row();
+        if(!$row){
+            $this->db->select('id, opening_balance_date_time, user_id');
+            $this->db->from('tbl_register');
+            $this->db->where("user_id", $user_id);
+            $this->db->where("outlet_id", $outlet_id);
+            $this->db->where("register_status", 1);
+            $this->db->order_by('id', 'DESC');
+            $row = $this->db->get()->row();
+        }
+        return $row;
+    }
+
     public function isOpenRegister($user_id, $outlet_id){
         $counter_id = $this->session->userdata('counter_id');
         

@@ -6095,3 +6095,73 @@ if (!function_exists('soldOutItemsInOrder')) {
         return $refused;
     }
 }
+
+if (!function_exists('tawhayShiftList')) {
+    /**
+     * Staff shifts. They overlap by one hour for the handover.
+     * A register must be closed when the shift it was opened in ends.
+     */
+    function tawhayShiftList() {
+        return array(
+            array('name' => '1st shift', 'start' => '22:00', 'end' => '07:00'),
+            array('name' => '2nd shift', 'start' => '06:00', 'end' => '15:00'),
+            array('name' => '3rd shift', 'start' => '14:00', 'end' => '23:00'),
+        );
+    }
+}
+
+if (!function_exists('registerShiftEnd')) {
+    /**
+     * End time (unix) of the shift a register belongs to. A register opened in an overlap hour,
+     * or up to 30 minutes before a shift starts, belongs to the shift that starts latest.
+     */
+    function registerShiftEnd($opening_date_time) {
+        $opened = strtotime($opening_date_time);
+        if (!$opened) {
+            return 0;
+        }
+        $best_start = 0;
+        $best_end = 0;
+        foreach (tawhayShiftList() as $shift) {
+            foreach (array(-1, 0) as $day) {
+                $start = strtotime(date('Y-m-d', strtotime($day . ' day', $opened)) . ' ' . $shift['start']);
+                $end = strtotime(date('Y-m-d', $start) . ' ' . $shift['end']);
+                if ($end <= $start) {
+                    $end = strtotime('+1 day', $end);
+                }
+                if ($opened >= $start - 1800 && $opened < $end && $start > $best_start) {
+                    $best_start = $start;
+                    $best_end = $end;
+                }
+            }
+        }
+        return $best_end ? $best_end : $opened + 9 * 3600;
+    }
+}
+
+if (!function_exists('registerShiftState')) {
+    /**
+     * Whether the open register's shift is ending (warn: 30 minutes before the end)
+     * or over (expired: 15 minutes after the end, time to finish a customer who is paying).
+     */
+    function registerShiftState($opening_date_time) {
+        $end = registerShiftEnd($opening_date_time);
+        if (!$end) {
+            return null;
+        }
+        $now = time();
+        $end_label = date('g:i A', $end);
+        $close_by = date('g:i A', $end + 900);
+        $state = array(
+            'ends_at' => $end_label,
+            'warn' => $now >= $end - 1800,
+            'expired' => $now >= $end + 900,
+            'opened' => date('D j M, g:i A', strtotime($opening_date_time)),
+        );
+        $state['message'] = $state['expired']
+            ? str_replace(array('{end}', '{opened}'), array($end_label, $state['opened']), lang('shift_ended_msg'))
+            : str_replace(array('{end}', '{close_by}'), array($end_label, $close_by), lang('shift_ending_msg'));
+        return $state;
+    }
+}
+

@@ -71,6 +71,21 @@ class Sale extends Cl_Controller {
      * @param string logged_out | register_closed
      * @param string page to go to
      */
+    /**
+     * Shift state of the register this POS user works on, or null when no register applies
+     * (waiters, online orders, food court) or none is open.
+     */
+    private function registerShiftStatus() {
+        if($this->session->userdata('designation')=="Waiter" || $this->session->has_userdata('is_online_order')=="Yes" || isFoodCourt()){
+            return null;
+        }
+        $register = $this->Common_model->getCurrentOpenRegister($this->session->userdata('user_id'), $this->session->userdata('outlet_id'));
+        if(!$register || !$register->opening_balance_date_time){
+            return null;
+        }
+        return registerShiftState($register->opening_balance_date_time);
+    }
+
     private function stopAjaxRequest($reason, $go_to) {
         if ($this->input->is_ajax_request()) {
             set_status_header(401);
@@ -1199,6 +1214,15 @@ class Sale extends Cl_Controller {
             //on previous order
             $sale_no = $order_details->sale_no;
             $sale_d = getKitchenSaleDetailsBySaleNo($sale_no);
+
+            // the register's shift is over: close it (and open a new one) before sending more orders
+            $shift_state = $this->registerShiftStatus();
+            if($shift_state && $shift_state['expired']){
+                $return_data['invoice_status'] = '1';
+                $return_data['invoice_msg'] = $shift_state['message'];
+                echo json_encode($return_data);
+                return;
+            }
 
             // refuse dishes marked sold out, also for orders synced late from a device
             $sold_out_outlet = isset($order_details->outlet_id) && $order_details->outlet_id ? $order_details->outlet_id : $this->session->userdata('outlet_id');
@@ -4473,6 +4497,7 @@ We hope to see you again!";
         $return_data['already_invoiced_orders'] = $already_invoiced_orders;
         // dishes marked sold out, so open POS screens update without a new request
         $return_data['sold_out_ids'] = getSoldOutItemIds($this->session->userdata('outlet_id'));
+        $return_data['shift'] = $this->registerShiftStatus();
 
         echo json_encode($return_data);
     }

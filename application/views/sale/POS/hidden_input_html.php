@@ -386,5 +386,7 @@ $self_order_table_id = $this->session->userdata('self_order_table_id');
 <input type="hidden" id="change_anything_in_an_order" value="<?php echo lang('change_anything_in_an_order'); ?>">
 <input type="hidden" id="reset_table_alert" value="<?php echo lang('reset_table_alert'); ?>">
 <input type="hidden" id="write_your_reason_reset" value="<?php echo lang('write_your_reason_reset'); ?>">
+<input type="hidden" id="shift_ended_title" value="<?php echo escape_output(lang('shift_ended_title')); ?>">
+<input type="hidden" id="close_register_txt" value="<?php echo escape_output(lang('close_register')); ?>">
 <input type="hidden" id="sold_out_item_msg" value="<?php echo escape_output(lang('sold_out_item_msg')); ?>">
 <input type="hidden" id="sold_out_txt" value="<?php echo escape_output(lang('sold_out')); ?>">

@@ -96,6 +96,36 @@
               $(this).toggleClass("sold_out_item", !!sold[id]);
           });
       }
+
+      // register shift check (state comes with Sale/getWaiterOrders):
+      // a banner 30 minutes before the shift ends, a blocking popup 15 minutes after it ended
+      function apply_shift_state(s) {
+          if (!s || !s.expired) {
+              $("#shift_block").remove();
+          }
+          if (!s || !s.warn || s.expired) {
+              $("#shift_banner").remove();
+          }
+          if (!s) {
+              return;
+          }
+          if (s.expired) {
+              if (!$("#shift_block").length) {
+                  $("body").append('<div id="shift_block"><div class="shift_block_box"><h3></h3><p></p><button type="button" id="shift_close_register"></button></div></div>');
+              }
+              $("#shift_block h3").text($("#shift_ended_title").val());
+              $("#shift_block p").text(s.message);
+              $("#shift_close_register").text($("#close_register_txt").val());
+          } else if (s.warn) {
+              if (!$("#shift_banner").length) {
+                  $("body").append('<div id="shift_banner"></div>');
+              }
+              $("#shift_banner").text(s.message);
+          }
+      }
+      $(document).on("click", "#shift_close_register", function () {
+          $("#register_close").trigger("click");
+      });
       let outlet_name = $("#outlet_name").val();
       let txt_kot = $("#txt_kot").val();
       let this_order_engage = $("#this_order_engage").val();
@@ -13940,6 +13970,7 @@
                     if (response.sold_out_ids) {
                         apply_sold_out_items(response.sold_out_ids);
                     }
+                    apply_shift_state(response.shift);
                     let already_invoiced_orders = (response.already_invoiced_orders);
                     for (let key1 in already_invoiced_orders) {
                         order = already_invoiced_orders[key1];
